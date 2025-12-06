@@ -1,0 +1,20 @@
+# Global
+*.jsonl
+*.jsonl.bak
+.DS_Store
+.vscode/
+.idea/
+
+# Backend
+__pycache__/
+*.pyc
+venv/
+.env
+backend/data/
+
+# Frontend (if not covered by nested gitignore)
+node_modules/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
