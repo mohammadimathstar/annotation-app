@@ -45,6 +45,11 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({ allEntities, onAddEn
             description: ''
         };
 
+        // If publication, set title as well
+        if (entityType === 'publication') {
+            (newEntity as any).title = entityName.trim();
+        }
+
         console.log('QuickAddForm: Adding entity', newEntity);
         onAddEntity(newEntity);
         setEntityName('');

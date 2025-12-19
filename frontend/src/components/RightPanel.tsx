@@ -229,7 +229,12 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onAddEntity, onEditEntit
 
   const handleDeleteEntity = (id: string, type: string) => { if (confirm('Delete?')) deleteEntity(id, type); };
   const handleRenameEntity = (entity: Entity, newName: string) => {
-    updateEntity({ ...entity, name: newName });
+    const updatedEntity = { ...entity, name: newName };
+    // If it's a publication, also update the title to match
+    if (entity.entity_type === 'publication') {
+      (updatedEntity as any).title = newName;
+    }
+    updateEntity(updatedEntity);
   };
 
   const handleDeleteRelation = (index: number) => { if (confirm('Delete?')) deleteRelation(index); };

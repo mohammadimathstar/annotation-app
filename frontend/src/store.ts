@@ -152,6 +152,15 @@ export const useStore = create<AppState>((set, get) => ({
             const response = await fetch(`http://localhost:8000/api/bulletins/${index}`);
             if (!response.ok) throw new Error('Failed to fetch bulletin details');
             const data = await response.json();
+
+            // Normalize publications: ensure they have a 'name' property (copy from 'title')
+            if (data.publications) {
+                data.publications = data.publications.map((p: any) => ({
+                    ...p,
+                    name: p.name || p.title || "Untitled Publication"
+                }));
+            }
+
             set({ currentBulletin: data, isLoading: false });
         } catch (err: any) {
             set({ error: err.message, isLoading: false });
@@ -321,6 +330,17 @@ export const useStore = create<AppState>((set, get) => ({
             const llmABulletins = await llmARes.json();
             const llmBBulletins = await llmBRes.json();
 
+            // Helper to normalize
+            const normalize = (b: BulletinExtraction) => {
+                if (b.publications) {
+                    b.publications = b.publications.map((p: any) => ({
+                        ...p,
+                        name: p.name || p.title || "Untitled Publication"
+                    }));
+                }
+                return b;
+            };
+
             get().addLog(`Fetched lists. A: ${llmABulletins.length}, B: ${llmBBulletins.length}`);
 
             let currentLlmABulletin = null;
@@ -346,8 +366,8 @@ export const useStore = create<AppState>((set, get) => ({
                 }
 
                 const [resA, resB] = await Promise.all(promises);
-                currentLlmABulletin = resA.ok ? await resA.json() : null;
-                currentLlmBBulletin = resB.ok ? await resB.json() : null;
+                currentLlmABulletin = resA.ok ? normalize(await resA.json()) : null;
+                currentLlmBBulletin = resB.ok ? normalize(await resB.json()) : null;
 
                 get().addLog(`Fetched index 0. Has A: ${!!currentLlmABulletin}, Has B: ${!!currentLlmBBulletin}`);
             }
@@ -399,6 +419,20 @@ export const useStore = create<AppState>((set, get) => ({
 
             const bulletinA = resA.ok ? await resA.json() : null;
             const bulletinB = resB.ok ? await resB.json() : null;
+
+            // Normalize
+            if (bulletinA && bulletinA.publications) {
+                bulletinA.publications = bulletinA.publications.map((p: any) => ({
+                    ...p,
+                    name: p.name || p.title || "Untitled Publication"
+                }));
+            }
+            if (bulletinB && bulletinB.publications) {
+                bulletinB.publications = bulletinB.publications.map((p: any) => ({
+                    ...p,
+                    name: p.name || p.title || "Untitled Publication"
+                }));
+            }
 
             set({
                 currentLlmABulletin: bulletinA,
