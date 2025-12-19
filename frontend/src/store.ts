@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 import type { BulletinSummary, BulletinExtraction, Entity, Relation } from './types';
 
+interface LlmInfo {
+    name: string;
+    count: number;
+}
+
 interface AppState {
     bulletins: BulletinSummary[];
     currentIndex: number;
@@ -18,6 +23,20 @@ interface AppState {
     theme: 'dark' | 'light';
     toggleTheme: () => void;
 
+    // Comparison Mode
+    isComparisonMode: boolean;
+    llmAInfo: LlmInfo | null;
+    llmBInfo: LlmInfo | null;
+    llmABulletins: BulletinSummary[];
+    llmBBulletins: BulletinSummary[];
+    currentLlmABulletin: BulletinExtraction | null;
+    currentLlmBBulletin: BulletinExtraction | null;
+    comparisonIndex: number;
+
+    // Debugging
+    logs: string[];
+    addLog: (msg: string) => void;
+
     // Actions
     fetchBulletins: () => Promise<void>;
     selectBulletin: (index: number) => Promise<void>;
@@ -29,7 +48,14 @@ interface AppState {
     updateRelation: (relation: Relation, index: number) => void;
     deleteRelation: (index: number) => void;
     saveBulletins: () => Promise<void>;
+
+    // Comparison Actions
+    setComparisonMode: (enabled: boolean) => void;
+    uploadComparisonFiles: (fileA: File, fileB: File) => Promise<void>;
+    selectComparisonBulletin: (index: number) => Promise<void>;
+    fetchComparisonInfo: () => Promise<void>;
 }
+
 
 export const useStore = create<AppState>((set, get) => ({
     bulletins: [],
@@ -42,8 +68,22 @@ export const useStore = create<AppState>((set, get) => ({
     future: [],
     theme: 'dark',
 
+    // Comparison mode initial state
+    isComparisonMode: false,
+    llmAInfo: null,
+    llmBInfo: null,
+    llmABulletins: [],
+    llmBBulletins: [],
+    currentLlmABulletin: null,
+    currentLlmBBulletin: null,
+    comparisonIndex: -1,
+
+    logs: [],
+    addLog: (msg) => set((state) => ({ logs: [...state.logs, msg] })),
+
+
     undo: () => {
-        const { history, future, currentBulletin, updateBulletin } = get();
+        const { history, future, currentBulletin } = get();
         if (history.length === 0 || !currentBulletin) return;
 
         const previous = history[history.length - 1];
@@ -237,6 +277,150 @@ export const useStore = create<AppState>((set, get) => ({
             alert('Saved successfully!');
         } catch (err) {
             alert('Failed to save');
+        }
+    },
+
+    // Comparison Mode Actions
+    setComparisonMode: (enabled: boolean) => {
+        set({
+            isComparisonMode: enabled,
+            // Reset comparison data when switching modes
+            currentLlmABulletin: null,
+            currentLlmBBulletin: null,
+            comparisonIndex: -1
+        });
+    },
+
+    uploadComparisonFiles: async (fileA: File, fileB: File) => {
+        set({ isLoading: true, error: null });
+
+        try {
+            const formData = new FormData();
+            formData.append('file_a', fileA);
+            formData.append('file_b', fileB);
+
+            const response = await fetch('http://localhost:8000/api/compare/upload', {
+                method: 'POST',
+                body: formData,
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.detail || 'Upload failed');
+            }
+
+            get().addLog(`Upload success. Result: ${JSON.stringify(result)}`);
+
+            // Fetch bulletin lists for both LLMs
+            const [llmARes, llmBRes] = await Promise.all([
+                fetch('http://localhost:8000/api/compare/bulletins/a'),
+                fetch('http://localhost:8000/api/compare/bulletins/b')
+            ]);
+
+            const llmABulletins = await llmARes.json();
+            const llmBBulletins = await llmBRes.json();
+
+            get().addLog(`Fetched lists. A: ${llmABulletins.length}, B: ${llmBBulletins.length}`);
+
+            let currentLlmABulletin = null;
+            let currentLlmBBulletin = null;
+            let comparisonIndex = -1;
+
+            // Auto-select the first bulletin if available
+            if (llmABulletins.length > 0 || llmBBulletins.length > 0) {
+                get().addLog('Auto-selecting index 0...');
+                comparisonIndex = 0;
+                const promises: Promise<Response>[] = [];
+
+                if (llmABulletins.length > 0) {
+                    promises.push(fetch(`http://localhost:8000/api/compare/bulletins/a/0`));
+                } else {
+                    promises.push(Promise.resolve(new Response(JSON.stringify(null))));
+                }
+
+                if (llmBBulletins.length > 0) {
+                    promises.push(fetch(`http://localhost:8000/api/compare/bulletins/b/0`));
+                } else {
+                    promises.push(Promise.resolve(new Response(JSON.stringify(null))));
+                }
+
+                const [resA, resB] = await Promise.all(promises);
+                currentLlmABulletin = resA.ok ? await resA.json() : null;
+                currentLlmBBulletin = resB.ok ? await resB.json() : null;
+
+                get().addLog(`Fetched index 0. Has A: ${!!currentLlmABulletin}, Has B: ${!!currentLlmBBulletin}`);
+            }
+
+            get().addLog(`Setting state. Index: ${comparisonIndex}`);
+
+            set({
+                llmAInfo: result.llm_a,
+                llmBInfo: result.llm_b,
+                llmABulletins,
+                llmBBulletins,
+                isLoading: false,
+                comparisonIndex,
+                currentLlmABulletin,
+                currentLlmBBulletin
+            });
+
+        } catch (err: any) {
+            set({ error: err.message, isLoading: false });
+            throw err;
+        }
+    },
+
+    selectComparisonBulletin: async (index: number) => {
+        const { llmABulletins, llmBBulletins } = get();
+
+        // Check bounds for both LLMs
+        if (index < 0) return;
+        if (index >= llmABulletins.length && index >= llmBBulletins.length) return;
+
+        set({ isLoading: true, error: null, comparisonIndex: index });
+
+        try {
+            const promises: Promise<Response>[] = [];
+
+            if (index < llmABulletins.length) {
+                promises.push(fetch(`http://localhost:8000/api/compare/bulletins/a/${index}`));
+            } else {
+                promises.push(Promise.resolve(new Response(JSON.stringify(null))));
+            }
+
+            if (index < llmBBulletins.length) {
+                promises.push(fetch(`http://localhost:8000/api/compare/bulletins/b/${index}`));
+            } else {
+                promises.push(Promise.resolve(new Response(JSON.stringify(null))));
+            }
+
+            const [resA, resB] = await Promise.all(promises);
+
+            const bulletinA = resA.ok ? await resA.json() : null;
+            const bulletinB = resB.ok ? await resB.json() : null;
+
+            set({
+                currentLlmABulletin: bulletinA,
+                currentLlmBBulletin: bulletinB,
+                isLoading: false
+            });
+        } catch (err: any) {
+            set({ error: err.message, isLoading: false });
+        }
+    },
+
+    fetchComparisonInfo: async () => {
+        try {
+            const response = await fetch('http://localhost:8000/api/compare/info');
+            const info = await response.json();
+
+            set({
+                llmAInfo: info.llm_a,
+                llmBInfo: info.llm_b
+            });
+        } catch (err) {
+            console.error('Failed to fetch comparison info:', err);
         }
     }
 }));

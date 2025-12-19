@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { MainView } from './components/MainView';
 import { RightPanel } from './components/RightPanel';
 import { GraphPanel } from './components/GraphPanel';
+import { ComparisonView } from './components/ComparisonView';
 import { useStore } from './store';
 import { Network, FileText } from 'lucide-react';
 import { EntityModal } from './components/EntityModal';
@@ -12,11 +13,11 @@ import type { Entity, Relation } from './types';
 function App() {
   const {
     currentBulletin, fetchBulletins, bulletins, selectBulletin, currentIndex, isLoading,
-    addEntity, updateEntity, deleteEntity, addRelation, updateRelation, deleteRelation,
-    theme, undo, redo, saveBulletins
+    addEntity, updateEntity, addRelation, updateRelation,
+    theme, undo, redo, saveBulletins, isComparisonMode
   } = useStore();
   const [activeTab, setActiveTab] = useState<'graph' | 'text'>('graph');
-  const [leftPanelWidth, setLeftPanelWidth] = useState(400);
+  const [leftPanelWidth] = useState(400);
 
   // Lifted Modal State
   const [isEntityModalOpen, setIsEntityModalOpen] = useState(false);
@@ -150,144 +151,148 @@ function App() {
 
   return (
     <Layout>
-      <div style={{
-        display: 'flex',
-        height: '100%',
-        width: '100%',
-        backgroundColor: '#0f172a'
-      }}>
-        {/* Left Panel - Entity/Relation/Validation Tabs */}
+      {isComparisonMode ? (
+        <ComparisonView />
+      ) : (
         <div style={{
-          width: `${leftPanelWidth}px`,
-          height: '100%',
-          borderRight: '1px solid #334155',
-          flexShrink: 0,
-          overflow: 'hidden'
-        }}>
-          {isLoading ? (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              backgroundColor: '#1e293b'
-            }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
-                <p style={{ color: '#94a3b8' }}>Loading...</p>
-              </div>
-            </div>
-          ) : currentBulletin ? (
-            <RightPanel
-              onAddEntity={handleAddEntityFromForm}
-              onEditEntity={openEditEntityModal}
-              onAddRelation={handleAddRelationFromForm}
-              onEditRelation={openEditRelationModal}
-            />
-          ) : (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              backgroundColor: '#1e293b'
-            }}>
-              <div style={{ textAlign: 'center', padding: '32px' }}>
-                <div style={{ fontSize: '48px', marginBottom: '16px' }}>📋</div>
-                <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#f1f5f9' }}>Welcome</h2>
-                <p style={{ color: '#94a3b8' }}>Select a bulletin from the sidebar</p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right Panel - Graph & Text Views */}
-        <div style={{
-          flex: 1,
-          height: '100%',
           display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          minWidth: 0
+          height: '100%',
+          width: '100%',
+          backgroundColor: '#0f172a'
         }}>
-          {currentBulletin ? (
-            <>
-              {/* Tabs Header */}
+          {/* Left Panel - Entity/Relation/Validation Tabs */}
+          <div style={{
+            width: `${leftPanelWidth}px`,
+            height: '100%',
+            borderRight: '1px solid #334155',
+            flexShrink: 0,
+            overflow: 'hidden'
+          }}>
+            {isLoading ? (
               <div style={{
                 display: 'flex',
                 alignItems: 'center',
-                borderBottom: '1px solid #334155',
-                backgroundColor: '#0f172a',
-                padding: '0 16px',
-                flexShrink: 0
+                justifyContent: 'center',
+                height: '100%',
+                backgroundColor: '#1e293b'
               }}>
-                <button
-                  onClick={() => setActiveTab('graph')}
-                  style={{
-                    padding: '12px 24px',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: activeTab === 'graph' ? '#f8fafc' : '#94a3b8',
-                    borderBottom: activeTab === 'graph' ? '2px solid #6366f1' : '2px solid transparent',
-                    backgroundColor: activeTab === 'graph' ? '#1e293b' : 'transparent',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    border: 'none'
-                  }}
-                >
-                  <Network size={16} />
-                  Relation Graph
-                </button>
-                <button
-                  onClick={() => setActiveTab('text')}
-                  style={{
-                    padding: '12px 24px',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: activeTab === 'text' ? '#f8fafc' : '#94a3b8',
-                    borderBottom: activeTab === 'text' ? '2px solid #6366f1' : '2px solid transparent',
-                    backgroundColor: activeTab === 'text' ? '#1e293b' : 'transparent',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    border: 'none'
-                  }}
-                >
-                  <FileText size={16} />
-                  Text Views
-                </button>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>⏳</div>
+                  <p style={{ color: '#94a3b8' }}>Loading...</p>
+                </div>
               </div>
+            ) : currentBulletin ? (
+              <RightPanel
+                onAddEntity={handleAddEntityFromForm}
+                onEditEntity={openEditEntityModal}
+                onAddRelation={handleAddRelationFromForm}
+                onEditRelation={openEditRelationModal}
+              />
+            ) : (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                backgroundColor: '#1e293b'
+              }}>
+                <div style={{ textAlign: 'center', padding: '32px' }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>📋</div>
+                  <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '8px', color: '#f1f5f9' }}>Welcome</h2>
+                  <p style={{ color: '#94a3b8' }}>Select a bulletin from the sidebar</p>
+                </div>
+              </div>
+            )}
+          </div>
 
-              {/* Content Area */}
-              <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-                {activeTab === 'graph' && (
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-                    <GraphPanel bulletin={currentBulletin} />
-                  </div>
-                )}
-                {activeTab === 'text' && (
-                  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-                    <MainView onAddEntity={openCreateEntityModal} />
-                  </div>
-                )}
+          {/* Right Panel - Graph & Text Views */}
+          <div style={{
+            flex: 1,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            minWidth: 0
+          }}>
+            {currentBulletin ? (
+              <>
+                {/* Tabs Header */}
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderBottom: '1px solid #334155',
+                  backgroundColor: '#0f172a',
+                  padding: '0 16px',
+                  flexShrink: 0
+                }}>
+                  <button
+                    onClick={() => setActiveTab('graph')}
+                    style={{
+                      padding: '12px 24px',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      color: activeTab === 'graph' ? '#f8fafc' : '#94a3b8',
+                      borderBottom: activeTab === 'graph' ? '2px solid #6366f1' : '2px solid transparent',
+                      backgroundColor: activeTab === 'graph' ? '#1e293b' : 'transparent',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      border: 'none'
+                    }}
+                  >
+                    <Network size={16} />
+                    Relation Graph
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('text')}
+                    style={{
+                      padding: '12px 24px',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      color: activeTab === 'text' ? '#f8fafc' : '#94a3b8',
+                      borderBottom: activeTab === 'text' ? '2px solid #6366f1' : '2px solid transparent',
+                      backgroundColor: activeTab === 'text' ? '#1e293b' : 'transparent',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      border: 'none'
+                    }}
+                  >
+                    <FileText size={16} />
+                    Text Views
+                  </button>
+                </div>
+
+                {/* Content Area */}
+                <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+                  {activeTab === 'graph' && (
+                    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+                      <GraphPanel bulletin={currentBulletin} />
+                    </div>
+                  )}
+                  {activeTab === 'text' && (
+                    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+                      <MainView onAddEntity={openCreateEntityModal} />
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                height: '100%',
+                color: '#64748b'
+              }}>
+                Select a bulletin to view details
               </div>
-            </>
-          ) : (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              color: '#64748b'
-            }}>
-              Select a bulletin to view details
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <EntityModal isOpen={isEntityModalOpen} onClose={() => setIsEntityModalOpen(false)} onSave={handleSaveEntity} initialEntity={selectedEntity} mode={entityModalMode} />
       <RelationModal isOpen={isRelationModalOpen} onClose={() => setIsRelationModalOpen(false)} onSave={handleSaveRelation} initialRelation={selectedRelation} allEntities={allEntities} mode={relationModalMode} />

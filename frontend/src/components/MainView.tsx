@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { TextView } from './TextView';
 import { DiffEditor } from '@monaco-editor/react';
@@ -13,7 +13,6 @@ export const MainView: React.FC<MainViewProps> = ({ onAddEntity }) => {
     const { currentBulletin } = useStore();
     const [activeTab, setActiveTab] = useState<ViewTab>('ocr');
     const [diffMode, setDiffMode] = useState<'split' | 'original' | 'modified'>('split');
-    const diffEditorRef = useRef<HTMLDivElement>(null);
 
     const allEntities = useMemo(() => {
         if (!currentBulletin) return [];

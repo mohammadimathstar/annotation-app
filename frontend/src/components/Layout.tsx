@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Sidebar } from './Sidebar';
+import { ComparisonSidebar } from './ComparisonSidebar';
+import { ModeSelector } from './ModeSelector';
 import { useStore } from '../store';
 import { Save, Download, FileJson, FileSpreadsheet, Upload, Moon, Sun } from 'lucide-react';
 import { downloadJSONL, downloadCSV } from '../utils/exportUtils';
@@ -9,7 +11,7 @@ interface LayoutProps {
 }
 
 export const Layout: React.FC<LayoutProps> = ({ children }) => {
-    const { saveBulletins, currentBulletin, fetchBulletins, theme, toggleTheme } = useStore();
+    const { saveBulletins, currentBulletin, fetchBulletins, theme, toggleTheme, isComparisonMode } = useStore();
     const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -83,15 +85,18 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
     return (
         <div className="flex h-screen overflow-hidden" style={{ backgroundColor: '#020617' }}>
-            <Sidebar />
+            {isComparisonMode ? <ComparisonSidebar /> : <Sidebar />}
             <div className="flex-1 flex flex-col min-w-0">
                 <header
-                    className="h-12 flex items-center justify-between px-4 flex-shrink-0"
+                    className="h-14 flex items-center justify-between px-4 flex-shrink-0"
                     style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #1e293b' }}
                 >
-                    <h1 className="text-base font-bold" style={{ color: '#f1f5f9' }}>
-                        📝 Annotation Tool
-                    </h1>
+                    <div className="flex items-center gap-4">
+                        <h1 className="text-base font-bold" style={{ color: '#f1f5f9' }}>
+                            📝 Annotation Tool
+                        </h1>
+                        <ModeSelector />
+                    </div>
                     <div className="flex items-center space-x-2">
                         {/* Upload Button */}
                         <input

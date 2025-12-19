@@ -60,7 +60,7 @@ export const QuickAddForm: React.FC<QuickAddFormProps> = ({ allEntities, onAddEn
             source_id: sourceId,
             target_id: targetId,
             relation_type: relationType.trim(),
-            certainty: 'certain'
+            certainty: 1.0
         };
 
         console.log('QuickAddForm: Adding relation', newRelation);

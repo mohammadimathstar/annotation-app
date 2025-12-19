@@ -234,12 +234,6 @@ export const RightPanel: React.FC<RightPanelProps> = ({ onAddEntity, onEditEntit
 
   const handleDeleteRelation = (index: number) => { if (confirm('Delete?')) deleteRelation(index); };
 
-  const saveRelationEdit = (relation: Relation, index: number) => {
-    if (editRelationValue.trim() && editRelationValue !== relation.relation_type) {
-      updateRelation({ ...relation, relation_type: editRelationValue.trim() }, index);
-    }
-    setEditingRelationIndex(null);
-  };
 
   const tabStyle = (active: boolean) => ({
     flex: 1,
