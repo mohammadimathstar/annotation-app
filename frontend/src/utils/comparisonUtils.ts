@@ -17,7 +17,8 @@ export function getAllEntities(bulletin: BulletinExtraction): Entity[] {
 /**
  * Normalize entity name for comparison (lowercase, trim)
  */
-export function normalizeEntityName(name: string): string {
+export function normalizeEntityName(name: string | undefined | null): string {
+    if (!name) return '';
     return name.toLowerCase().trim();
 }
 

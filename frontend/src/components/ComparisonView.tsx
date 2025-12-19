@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, Component, type ErrorInfo } from 'react';
 import { useStore } from '../store';
 import { ComparisonStats } from './ComparisonStats';
 import { EntityComparisonPanel, EntityLegend } from './EntityComparisonPanel';
@@ -6,7 +6,44 @@ import { RelationComparisonPanel, RelationLegend } from './RelationComparisonPan
 import { calculateComparisonStats } from '../utils/comparisonUtils';
 import { Users, Link2, Loader2 } from 'lucide-react';
 
+class ErrorBoundary extends Component<{ children: React.ReactNode }, { hasError: boolean; error: Error | null }> {
+    constructor(props: { children: React.ReactNode }) {
+        super(props);
+        this.state = { hasError: false, error: null };
+    }
+
+    static getDerivedStateFromError(error: Error) {
+        return { hasError: true, error };
+    }
+
+    componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+        console.error("ComparisonView Error:", error, errorInfo);
+    }
+
+    render() {
+        if (this.state.hasError) {
+            return (
+                <div style={{ padding: '20px', color: 'red', backgroundColor: '#1a1a1a', height: '100%', overflow: 'auto' }}>
+                    <h2>Something went wrong.</h2>
+                    <pre>{this.state.error?.toString()}</pre>
+                    <pre>{this.state.error?.stack}</pre>
+                </div>
+            );
+        }
+
+        return this.props.children;
+    }
+}
+
 export const ComparisonView: React.FC = () => {
+    return (
+        <ErrorBoundary>
+            <ComparisonViewContent />
+        </ErrorBoundary>
+    );
+};
+
+const ComparisonViewContent: React.FC = () => {
     const {
         currentLlmABulletin,
         currentLlmBBulletin,
