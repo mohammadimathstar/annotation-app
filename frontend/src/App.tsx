@@ -4,6 +4,8 @@ import { MainView } from './components/MainView';
 import { RightPanel } from './components/RightPanel';
 import { GraphPanel } from './components/GraphPanel';
 import { ComparisonView } from './components/ComparisonView';
+import { TranscriptCheckView } from './components/TranscriptCheckView';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useStore } from './store';
 import { Network, FileText } from 'lucide-react';
 import { EntityModal } from './components/EntityModal';
@@ -14,7 +16,7 @@ function App() {
   const {
     currentBulletin, fetchBulletins, bulletins, selectBulletin, currentIndex, isLoading,
     addEntity, updateEntity, addRelation, updateRelation,
-    theme, undo, redo, saveBulletins, isComparisonMode
+    theme, undo, redo, saveBulletins, isComparisonMode, isTranscriptCheckMode
   } = useStore();
   const [activeTab, setActiveTab] = useState<'graph' | 'text'>('graph');
   const [leftPanelWidth] = useState(400);
@@ -151,7 +153,11 @@ function App() {
 
   return (
     <Layout>
-      {isComparisonMode ? (
+      {isTranscriptCheckMode ? (
+        <ErrorBoundary>
+          <TranscriptCheckView />
+        </ErrorBoundary>
+      ) : isComparisonMode ? (
         <ComparisonView />
       ) : (
         <div style={{

@@ -359,3 +359,129 @@ def get_comparison_bulletin(llm: str, index: int):
         raise HTTPException(status_code=404, detail="Bulletin not found")
     
     return cache[index]
+
+
+# ============ TRANSCRIPT CHECK TOOL ENDPOINTS ============
+
+# Global state for transcript check tool
+transcript_check_state = {
+    "scan_filename": None,
+    "folder_a": None,
+    "folder_b": None
+}
+
+@app.post("/api/transcript-check/upload-scan")
+async def upload_scan(file: UploadFile = File(...)):
+    """Upload a scan image for the transcript check tool."""
+    try:
+        # Create scans directory if it doesn't exist
+        scans_dir = os.path.join(os.path.dirname(__file__), 'data', 'scans')
+        os.makedirs(scans_dir, exist_ok=True)
+        
+        file_path = os.path.join(scans_dir, file.filename)
+        
+        with open(file_path, "wb") as buffer:
+            content = await file.read()
+            buffer.write(content)
+            
+        transcript_check_state["scan_filename"] = file.filename
+        
+        return {"message": "Scan uploaded successfully", "filename": file.filename}
+    except Exception as e:
+        print(f"Scan upload error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error uploading scan: {str(e)}")
+
+@app.post("/api/transcript-check/set-folders")
+def set_transcript_folders(
+    folder_a: str = Body(..., embed=True),
+    folder_b: Optional[str] = Body(None, embed=True)
+):
+    """Set the folders where transcripts are located."""
+    if not os.path.exists(folder_a):
+        raise HTTPException(status_code=400, detail=f"Folder A does not exist: {folder_a}")
+    
+    if folder_b and not os.path.exists(folder_b):
+        raise HTTPException(status_code=400, detail=f"Folder B does not exist: {folder_b}")
+        
+    transcript_check_state["folder_a"] = folder_a
+    transcript_check_state["folder_b"] = folder_b
+    
+    return {"message": "Folders set successfully", "folder_a": folder_a, "folder_b": folder_b}
+
+@app.get("/api/transcript-check/transcripts")
+def get_transcripts():
+    """Get transcripts corresponding to the uploaded scan."""
+    scan_filename = transcript_check_state["scan_filename"]
+    if not scan_filename:
+        raise HTTPException(status_code=400, detail="No scan uploaded yet")
+        
+    # Assume transcript filename matches scan filename (minus extension)
+    base_name = os.path.splitext(scan_filename)[0]
+    
+    result = {"scan_filename": scan_filename, "transcripts": {}}
+    
+    # Helper to read file content
+    def read_transcript(folder, base_name):
+        # Try common extensions
+        for ext in ['.json', '.txt', '.md']:
+            path = os.path.join(folder, base_name + ext)
+            if os.path.exists(path):
+                try:
+                    with open(path, 'r', encoding='utf-8') as f:
+                        return {"content": f.read(), "path": path, "type": ext}
+                except Exception as e:
+                    return {"error": str(e)}
+        return None
+
+    if transcript_check_state["folder_a"]:
+        result["transcripts"]["a"] = read_transcript(transcript_check_state["folder_a"], base_name)
+        
+    if transcript_check_state["folder_b"]:
+        result["transcripts"]["b"] = read_transcript(transcript_check_state["folder_b"], base_name)
+        
+    # Also check for existing ground truth
+    ground_truth_dir = os.path.join(os.path.dirname(__file__), 'data', 'ground_truth')
+    ground_truth_path = os.path.join(ground_truth_dir, base_name + ".txt")
+    if os.path.exists(ground_truth_path):
+        with open(ground_truth_path, 'r', encoding='utf-8') as f:
+            result["ground_truth"] = f.read()
+    else:
+        result["ground_truth"] = ""
+        
+    return result
+
+@app.post("/api/transcript-check/save-ground-truth")
+def save_ground_truth(
+    text: str = Body(..., embed=True),
+    custom_path: Optional[str] = Body(None, embed=True)
+):
+    """Save the ground truth text."""
+    print(f"Saving ground truth. Text len: {len(text)}, Custom path: {custom_path}")
+    scan_filename = transcript_check_state["scan_filename"]
+    if not scan_filename:
+        raise HTTPException(status_code=400, detail="No scan uploaded yet")
+        
+    base_name = os.path.splitext(scan_filename)[0]
+    
+    if custom_path and custom_path.strip():
+        ground_truth_dir = custom_path.strip()
+    else:
+        ground_truth_dir = os.path.join(os.path.dirname(__file__), 'data', 'ground_truth')
+        
+    os.makedirs(ground_truth_dir, exist_ok=True)
+    
+    file_path = os.path.join(ground_truth_dir, base_name + ".txt")
+    
+    try:
+        with open(file_path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return {"message": "Ground truth saved successfully", "path": file_path}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error saving ground truth: {str(e)}")
+
+from fastapi.staticfiles import StaticFiles
+# Mount the scans directory to serve images
+# We need to make sure the directory exists first
+scans_dir = os.path.join(os.path.dirname(__file__), 'data', 'scans')
+os.makedirs(scans_dir, exist_ok=True)
+app.mount("/api/scans", StaticFiles(directory=scans_dir), name="scans")

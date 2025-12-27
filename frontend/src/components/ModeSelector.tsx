@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { Eye, GitCompare } from 'lucide-react';
 
 export const ModeSelector: React.FC = () => {
-    const { isComparisonMode, setComparisonMode } = useStore();
+    const { isComparisonMode, setComparisonMode, isTranscriptCheckMode, setTranscriptCheckMode } = useStore();
 
     return (
         <div style={{
@@ -54,6 +54,26 @@ export const ModeSelector: React.FC = () => {
             >
                 <GitCompare size={14} />
                 Compare LLMs
+            </button>
+            <button
+                onClick={() => setTranscriptCheckMode(true)}
+                style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 12px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    borderRadius: '6px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    backgroundColor: isTranscriptCheckMode ? '#6366f1' : 'transparent',
+                    color: isTranscriptCheckMode ? 'white' : '#94a3b8'
+                }}
+            >
+                <Eye size={14} />
+                Transcript Check
             </button>
         </div>
     );

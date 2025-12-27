@@ -54,6 +54,26 @@ interface AppState {
     uploadComparisonFiles: (fileA: File, fileB: File) => Promise<void>;
     selectComparisonBulletin: (index: number) => Promise<void>;
     fetchComparisonInfo: () => Promise<void>;
+
+    // Transcript Check Mode
+    isTranscriptCheckMode: boolean;
+    transcriptCheckState: {
+        scanFilename: string | null;
+        folderA: string;
+        folderB: string;
+        transcriptA: any | null;
+        transcriptB: any | null;
+        groundTruth: string;
+        groundTruthPath: string;
+        isLoading: boolean;
+    };
+    setTranscriptCheckMode: (enabled: boolean) => void;
+    uploadScan: (file: File) => Promise<void>;
+    setTranscriptFolders: (folderA: string, folderB: string) => Promise<void>;
+    fetchTranscripts: () => Promise<void>;
+    saveGroundTruth: (text: string) => Promise<void>;
+    updateGroundTruthLocal: (text: string) => void;
+    setGroundTruthPath: (path: string) => void;
 }
 
 
@@ -293,6 +313,7 @@ export const useStore = create<AppState>((set, get) => ({
     setComparisonMode: (enabled: boolean) => {
         set({
             isComparisonMode: enabled,
+            isTranscriptCheckMode: false, // Ensure other mode is off
             // Reset comparison data when switching modes
             currentLlmABulletin: null,
             currentLlmBBulletin: null,
@@ -456,6 +477,164 @@ export const useStore = create<AppState>((set, get) => ({
         } catch (err) {
             console.error('Failed to fetch comparison info:', err);
         }
+    },
+
+    // Transcript Check Mode
+    isTranscriptCheckMode: false,
+    transcriptCheckState: {
+        scanFilename: null,
+        folderA: '',
+        folderB: '',
+        transcriptA: null,
+        transcriptB: null,
+        groundTruth: '',
+        groundTruthPath: '',
+        isLoading: false
+    },
+
+    setTranscriptCheckMode: (enabled: boolean) => {
+        set({
+            isTranscriptCheckMode: enabled,
+            isComparisonMode: false // Ensure other mode is off
+        });
+    },
+
+    uploadScan: async (file: File) => {
+        set(state => ({
+            transcriptCheckState: { ...state.transcriptCheckState, isLoading: true }
+        }));
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('http://localhost:8000/api/transcript-check/upload-scan', {
+                method: 'POST',
+                body: formData
+            });
+            if (!res.ok) throw new Error('Failed to upload scan');
+            const data = await res.json();
+
+            set(state => ({
+                transcriptCheckState: {
+                    ...state.transcriptCheckState,
+                    scanFilename: data.filename,
+                    isLoading: false
+                }
+            }));
+
+            // If folders are already set, try to fetch transcripts
+            const { folderA } = get().transcriptCheckState;
+            if (folderA) {
+                get().fetchTranscripts();
+            }
+        } catch (err) {
+            console.error(err);
+            set(state => ({
+                transcriptCheckState: { ...state.transcriptCheckState, isLoading: false }
+            }));
+        }
+    },
+
+    setTranscriptFolders: async (folderA: string, folderB: string) => {
+        set(state => ({
+            transcriptCheckState: { ...state.transcriptCheckState, isLoading: true }
+        }));
+        try {
+            const res = await fetch('http://localhost:8000/api/transcript-check/set-folders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ folder_a: folderA, folder_b: folderB || undefined })
+            });
+            if (!res.ok) throw new Error('Failed to set folders');
+
+            set(state => ({
+                transcriptCheckState: {
+                    ...state.transcriptCheckState,
+                    folderA,
+                    folderB,
+                    isLoading: false
+                }
+            }));
+
+            // If scan is already uploaded, fetch transcripts
+            if (get().transcriptCheckState.scanFilename) {
+                get().fetchTranscripts();
+            }
+        } catch (err) {
+            console.error(err);
+            set(state => ({
+                transcriptCheckState: { ...state.transcriptCheckState, isLoading: false }
+            }));
+        }
+    },
+
+    fetchTranscripts: async () => {
+        set(state => ({
+            transcriptCheckState: { ...state.transcriptCheckState, isLoading: true }
+        }));
+        try {
+            const res = await fetch('http://localhost:8000/api/transcript-check/transcripts');
+            if (!res.ok) throw new Error('Failed to fetch transcripts');
+            const data = await res.json();
+
+            set(state => ({
+                transcriptCheckState: {
+                    ...state.transcriptCheckState,
+                    transcriptA: data.transcripts.a,
+                    transcriptB: data.transcripts.b,
+                    groundTruth: data.ground_truth,
+                    isLoading: false
+                }
+            }));
+        } catch (err) {
+            console.error(err);
+            set(state => ({
+                transcriptCheckState: { ...state.transcriptCheckState, isLoading: false }
+            }));
+        }
+    },
+
+    saveGroundTruth: async (text: string) => {
+        try {
+            const { groundTruthPath } = get().transcriptCheckState;
+            const res = await fetch('http://localhost:8000/api/transcript-check/save-ground-truth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text,
+                    custom_path: groundTruthPath || undefined
+                })
+            });
+            if (!res.ok) throw new Error('Failed to save ground truth');
+
+            set(state => ({
+                transcriptCheckState: {
+                    ...state.transcriptCheckState,
+                    groundTruth: text
+                }
+            }));
+            alert('Ground truth saved!');
+        } catch (err: any) {
+            console.error(err);
+            alert(`Failed to save ground truth: ${err.message}`);
+        }
+    },
+
+    updateGroundTruthLocal: (text: string) => {
+        set(state => ({
+            transcriptCheckState: {
+                ...state.transcriptCheckState,
+                groundTruth: text
+            }
+        }));
+    },
+
+    setGroundTruthPath: (path: string) => {
+        set(state => ({
+            transcriptCheckState: {
+                ...state.transcriptCheckState,
+                groundTruthPath: path
+            }
+        }));
     }
 }));
 
