@@ -1,38 +1,42 @@
 # Annotation Tool
 
-A local, open-source annotation tool for inspecting, correcting, and enriching LLM-generated structured extractions.
+## What is this repository for?
+
+This repository provides a **local, open‑source annotation tool** designed for inspecting, correcting, and enriching LLM‑generated structured extractions. It combines a **FastAPI** backend (Python) with a **React** frontend to give users a powerful UI for:
+- Visualising OCR text and transcripts with entity highlighting.
+- Comparing original and corrected text side‑by‑side.
+- Managing entities and relations interactively.
+- Exporting results to JSONL or CSV.
+
+The tool is intended for researchers, developers, and data annotators who need a fast, privacy‑preserving way to curate LLM outputs without relying on external services.
 
 ## Features
 
-- **Local-First**: Runs entirely locally with a Python FastAPI backend and React frontend.
-- **Visualizations**:
-    - **OCR Text**: View original OCR text with entity highlighting.
-    - **Transcript**: View clean transcript with entity highlighting.
-    - **Diff View**: Compare original and corrected text side-by-side.
-    - **Relation Graph**: Interactive graph visualization of entity relations using Cytoscape.js.
+- **Local‑First**: Runs entirely locally with a Python FastAPI backend and React frontend.
+- **Visualisations**:
+  - OCR Text with entity highlighting.
+  - Transcript view with entity highlighting.
+  - Diff view for original vs corrected text.
+  - Interactive relation graph (Cytoscape.js).
 - **Entity Management**:
-    - Add, Edit, Delete entities (People, Organizations, Locations, etc.).
-    - Filter entities by name.
+  - Add, edit, delete entities (people, organisations, locations, …).
+  - Filter entities by name.
 - **Relation Management**:
-    - Add, Edit, Delete relations between entities.
-    - Define relation types and certainty levels.
-- **Validation**:
-    - Automatic consistency checks for missing IDs, names, or invalid relations.
-- **Export**:
-    - Export current bulletin to JSONL.
-    - Export entities to CSV.
-- **Keyboard Shortcuts**:
-    - `Ctrl+S` / `Cmd+S`: Save changes.
+  - Add, edit, delete relations.
+  - Define relation types and certainty levels.
+- **Validation**: Automatic consistency checks for missing IDs, names, or invalid relations.
+- **Export**: Export current bulletin to JSONL and entities to CSV.
+- **Keyboard Shortcuts**: `Ctrl+S` / `Cmd+S` to save changes.
 
 ## Quick Start
 
 You need **two terminals** running simultaneously:
 
-| Terminal 1 (Backend)                          | Terminal 2 (Frontend)                  |
-|-----------------------------------------------|----------------------------------------|
-| `cd backend`                                  | `cd frontend`                          |
-| `source venv/bin/activate`                    | `npm run dev`                          |
-| `uvicorn main:app --reload`                   |                                        |
+| Terminal 1 (Backend) | Terminal 2 (Frontend) |
+|----------------------|------------------------|
+| `cd backend`         | `cd frontend`          |
+| `source venv/bin/activate` | `npm run dev` |
+| `uvicorn main:app --reload` | |
 
 Then open **http://localhost:5173** in your browser.
 
@@ -42,58 +46,71 @@ Then open **http://localhost:5173** in your browser.
 
 ### Backend
 
-1. Navigate to `backend/`:
-   ```bash
-   cd backend
-   ```
-
+1. Navigate to the backend directory:
+```bash
+cd backend
+```
 2. Create a virtual environment:
-   ```bash
-   python -m venv venv
-   ```
-
+```bash
+python -m venv venv
+```
 3. Activate the virtual environment:
-   ```bash
-   # Linux/macOS:
-   source venv/bin/activate
-   
-   # Windows:
-   venv\Scripts\activate
-   ```
-
+```bash
+# Linux/macOS:
+source venv/bin/activate
+```
 4. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
+```bash
+pip install -r requirements.txt
+```
 5. Run the server:
-   ```bash
-   uvicorn main:app --reload
-   ```
-   The backend will be available at **http://localhost:8000**
+```bash
+uvicorn main:app --reload
+```
+The backend will be available at **http://localhost:8000**.
 
 ### Frontend
 
-1. Navigate to `frontend/` (in a **new terminal**):
-   ```bash
-   cd frontend
-   ```
-
+1. Navigate to the frontend directory (in a new terminal):
+```bash
+cd frontend
+```
 2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
+```bash
+npm install
+```
 3. Run the development server:
-   ```bash
-   npm run dev
-   ```
-   The frontend will be available at **http://localhost:5173**
+```bash
+npm run dev
+```
+The frontend will be available at **http://localhost:5173**.
 
 ## Usage
 
 1. Open the frontend URL (usually `http://localhost:5173`).
-2. Navigate through bulletins using the Sidebar.
-3. Use the **Right Panel** to manage entities and relations.
-4. Use the **Validation** tab to check for errors.
-5. Click **Save Changes** (or `Ctrl+S`) to persist updates to `backend/data/bulletins.jsonl`.
+2. Browse bulletins using the Sidebar.
+3. Manage entities and relations in the Right Panel.
+4. Use the Validation tab to check for errors.
+5. Click **Save Changes** (or press `Ctrl+S`) to persist updates to `backend/data/bulletins.jsonl`.
+
+---
+
+## Running the Application
+
+After completing the setup steps above, simply keep the two terminals running:
+- **Backend**: `uvicorn main:app --reload`
+- **Frontend**: `npm run dev`
+
+Visit the frontend URL, and the annotation tool is ready for use.
+
+---
+
+## Contributing
+
+Contributions are welcome! Feel free to open issues or submit pull requests for bug fixes, new features, or documentation improvements.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
